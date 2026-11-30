@@ -53,6 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
     raw = sub.add_parser("raw", help="send one read-only request")
     raw.add_argument("hex", help="request bytes, such as 010C")
     raw.add_argument("--addr", help="hex module address")
+    serve = sub.add_parser("serve", help="open the live dashboard in a browser (read-only)")
+    serve.add_argument("--http-port", type=int, default=8765)
+    serve.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     return parser
 
 
@@ -230,6 +233,9 @@ def dispatch(args) -> int:
         return 0
     if args.command == "probe":
         return cmd_probe(args)
+    if args.command == "serve":
+        from .server import serve
+        return serve(args)
     profile = load_profile(args)
     if args.command == "actuators":
         cmd_actuators(profile)

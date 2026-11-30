@@ -17,6 +17,22 @@ Kia's actuator commands are not public, and this project does not guess them.
 Sending guessed control commands to a running vehicle can move real parts.
 The list stays empty until commands come from a trustworthy source (see below).
 
+## Dashboard
+
+A live, read-only dashboard in your browser: gauges for engine speed, road speed and coolant, trend tiles for every value the engine computer reports, trouble codes, and a module search.
+
+![Dashboard running on the simulator](docs/dashboard-simulator.jpg)
+
+```bash
+python -m kiascan --port COM3 serve
+```
+
+```bash
+python -m kiascan --sim serve
+```
+
+It opens http://127.0.0.1:8765 and listens on this PC only. Switch units between mph/°F and km/h/°C at the top. The dashboard cannot clear codes or run tests; those stay in the command line, where they need typed confirmation.
+
 ## Setup
 
 ```bash

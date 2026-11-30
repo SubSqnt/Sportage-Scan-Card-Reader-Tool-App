@@ -1,0 +1,29 @@
+{
+  "vehicle": "Simulator only - these commands are invented and must not be sent to a real car",
+  "engine_address": "10",
+  "modules": {
+    "engine": { "address": "10", "verified": true },
+    "abs": { "address": "28", "verified": true }
+  },
+  "actuators": [
+    {
+      "id": "sim_fuel_pump",
+      "name": "Simulated fuel pump",
+      "module": "engine",
+      "start": "30 01 07 FF",
+      "stop": "30 01 00",
+      "max_seconds": 5,
+      "verified": true
+    },
+    {
+      "id": "sim_abs_valve",
+      "name": "Simulated ABS valve",
+      "module": "abs",
+      "start": "30 02 07 FF",
+      "stop": "30 02 00",
+      "max_seconds": 3,
+      "verified": false,
+      "warning": "Example warning for an unverified test."
+    }
+  ]
+}

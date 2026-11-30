@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+
+# Session logs and captures (may contain the car's VIN)
+*.log
+captures/
+
+# Local / personal files, not part of the app
+detox-runs/
+CLAUDE.parent.md
+.env
+.env.*
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

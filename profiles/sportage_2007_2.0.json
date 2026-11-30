@@ -1,0 +1,8 @@
+{
+  "vehicle": "2007 Kia Sportage LX 2.0",
+  "engine_address": "10",
+  "modules": {
+    "engine": { "address": "10", "verified": false }
+  },
+  "actuators": []
+}

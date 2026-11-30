@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sportage Scan</title>
+<style>
+  :root {
+    --bg: #0a0d12; --panel: #121821; --panel-2: #18202b; --line: #243040;
+    --text: #e8eef5; --muted: #8796a8; --amber: #ffb020; --cyan: #3cc8ff;
+    --green: #3ddc84; --red: #ff5252; --radius: 14px;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(1200px 600px at 50% -200px, #16202e 0%, var(--bg) 60%); color: var(--text); min-height: 100vh; }
+  button, select, input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
+  button { cursor: pointer; font-weight: 600; }
+  button:hover:not(:disabled) { border-color: var(--cyan); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--cyan); color: #04121b; border-color: var(--cyan); }
+  button.danger { background: transparent; border-color: var(--red); color: var(--red); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid var(--line); background: rgba(10,13,18,.7); backdrop-filter: blur(6px); position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; gap: 12px; align-items: center; }
+  .brand h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  .brand small { color: var(--muted); display: block; font-size: 12px; }
+  .logo { width: 34px; height: 34px; border-radius: 9px; background: conic-gradient(from 200deg, var(--cyan), var(--amber), var(--cyan)); display: grid; place-items: center; font-weight: 800; color: #04121b; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls label { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+
+  .status { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 24px 0; }
+  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 5px 11px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .pill b { color: var(--text); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .dot.warn { background: var(--amber); }
+  .banner { margin: 12px 24px 0; padding: 10px 14px; border-radius: 10px; font-size: 14px; display: none; }
+  .banner.show { display: block; }
+  .banner.sim { background: rgba(255,176,32,.1); border: 1px solid rgba(255,176,32,.4); color: var(--amber); }
+  .banner.err { background: rgba(255,82,82,.1); border: 1px solid rgba(255,82,82,.4); color: #ff9a9a; }
+
+  main { padding: 18px 24px 40px; display: grid; gap: 18px; grid-template-columns: repeat(12, 1fr); max-width: 1500px; margin: 0 auto; }
+  .card { background: linear-gradient(180deg, var(--panel) 0%, #0f141c 100%); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin: 0 0 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .gauges { grid-column: span 12; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 18px; }
+  .gauge { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gauge svg { width: 100%; max-width: 330px; height: auto; }
+  .gauge .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; margin-top: -6px; }
+  .tiles { grid-column: span 8; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-content: start; }
+  .tile { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 8px; position: relative; overflow: hidden; }
+  .tile .name { font-size: 12px; color: var(--muted); }
+  .tile .val { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .val small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  .tile canvas { width: 100%; height: 38px; display: block; margin-top: 4px; }
+  .tile.off { opacity: .4; }
+  .side { grid-column: span 4; display: grid; gap: 18px; align-content: start; }
+  .codes { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .code { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .code .id { font-family: Consolas, monospace; font-size: 16px; font-weight: 700; color: var(--amber); }
+  .code .meta { font-size: 12px; color: var(--muted); }
+  .code a { margin-left: auto; color: var(--cyan); font-size: 12px; text-decoration: none; }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+  .modules { display: grid; gap: 8px; }
+  .module { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
+  .module .addr { font-family: Consolas, monospace; font-weight: 700; color: var(--cyan); min-width: 34px; }
+  .module .meta { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .module button { margin-left: auto; padding: 4px 9px; font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row input { width: 120px; font-family: Consolas, monospace; }
+  .bar { height: 6px; border-radius: 4px; background: var(--panel-2); overflow: hidden; margin: 10px 0 4px; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--amber)); transition: width .2s; }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 24px 28px; }
+  @media (max-width: 1100px) {
+    .gauges { grid-template-columns: 1fr 1fr; } .gauges .gauge:first-child { grid-column: span 2; }
+    .tiles, .side { grid-column: span 12; }
+  }
+  @media (max-width: 640px) { .gauges { grid-template-columns: 1fr; } .gauges .gauge:first-child { grid-column: auto; } header { padding: 12px 14px; } main { padding: 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">K</div>
+    <div><h1>Sportage Scan</h1><small>2007 Kia Sportage LX 2.0 · G4GC · K-line</small></div>
+  </div>
+  <div class="controls">
+    <label>Source
+      <select id="mode"><option value="serial">Adapter</option><option value="sim">Simulator</option></select>
+    </label>
+    <label>Port <select id="port"><option value="COM3">COM3</option></select></label>
+    <button id="refresh" title="Refresh COM ports" aria-label="Refresh COM ports">↻</button>
+    <label>Baud <select id="baud"><option>38400</option><option>115200</option><option>9600</option></select></label>
+    <label>Protocol
+      <select id="protocol">
+        <option value="0">Auto</option><option value="5">KWP fast init</option>
+        <option value="4">KWP 5-baud</option><option value="3">ISO 9141-2</option>
+      </select>
+    </label>
+    <label>Units <select id="units"><option value="us">mph · °F</option><option value="metric">km/h · °C</option></select></label>
+    <button id="connect" class="primary">Connect</button>
+    <button id="disconnect" class="danger" hidden>Disconnect</button>
+  </div>
+</header>
+
+<div class="status" id="status">
+  <span class="pill"><span class="dot" id="linkDot"></span><b id="linkText">Not connected</b></span>
+</div>
+<div class="banner sim" id="simBanner">Simulator: every value here is invented for testing and says nothing about your car.</div>
+<div class="banner err" id="errBanner"></div>
+
+<main>
+  <section class="gauges">
+    <div class="card gauge"><svg id="gRpm" viewBox="0 0 300 220" role="img" aria-label="Engine speed"></svg><div class="label">Engine speed</div></div>
+    <div class="card gauge"><svg id="gSpeed" viewBox="0 0 300 220" role="img" aria-label="Vehicle speed"></svg><div class="label">Vehicle speed</div></div>
+    <div class="card gauge"><svg id="gCoolant" viewBox="0 0 300 220" role="img" aria-label="Coolant temperature"></svg><div class="label">Coolant temp</div></div>
+  </section>
+
+  <section class="tiles" id="tiles" aria-label="Live values"></section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Trouble codes <button id="readCodes" disabled>Read codes</button></h2>
+      <div id="codes"><p class="empty">Connect, then read codes.</p></div>
+      <p class="hint">Reading is safe. Clearing codes also erases freeze-frame data and readiness monitors, so it stays in the command line: <code>python -m kiascan --port COM3 clear</code></p>
+    </div>
+    <div class="card">
+      <h2>Modules</h2>
+      <div class="row">
+        <input id="addrs" value="01-FF" aria-label="Addresses to search" spellcheck="false">
+        <button id="discover" disabled>Search</button>
+      </div>
+      <div class="bar" id="bar" hidden><div id="barFill"></div></div>
+      <p class="hint" id="jobText">Finds every module that answers on K-line. Read-only. A full 01-FF sweep can take several minutes, and live values pause while it runs. Needs a KWP2000 bus.</p>
+      <div class="modules" id="modules"></div>
+    </div>
+  </aside>
+</main>
+<footer>Read-only dashboard. Actuator and on-board tests stay in the command-line tool, where they need typed confirmation.</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const PRIMARY = { "0C": "gRpm", "0D": "gSpeed", "05": "gCoolant" };
+const SVG = "http://www.w3.org/2000/svg";
+const history = {};
+let state = { connected: false, info: {}, values: {}, modules: [], job: null };
+let units = localStorage.getItem("units") || "us";
+$("units").value = units;
+
+function convert(pid, value, unit) {
+  if (value == null) return { v: null, u: unit };
+  if (units === "us" && unit === "km/h") return { v: value * 0.621371, u: "mph" };
+  if (units === "us" && unit === "C") return { v: value * 9 / 5 + 32, u: "°F" };
+  if (unit === "C") return { v: value, u: "°C" };
+  return { v: value, u: unit };
+}
+
+// ---- gauges ----------------------------------------------------------------
+const START = 240, SWEEP = 240;
+function polar(r, deg) { const a = (deg - 90) * Math.PI / 180; return [150 + r * Math.cos(a), 135 + r * Math.sin(a)]; }
+function arc(r, from, to) {
+  const [x1, y1] = polar(r, from), [x2, y2] = polar(r, to);
+  return `M${x1} ${y1} A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+}
+function el(tag, attrs, parent) { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); parent && parent.appendChild(n); return n; }
+
+function buildGauge(svg, cfg) {
+  svg.innerHTML = "";
+  const defs = el("defs", {}, svg), grad = el("linearGradient", { id: svg.id + "g", x1: 0, x2: 1 }, defs);
+  el("stop", { offset: "0", "stop-color": "#3cc8ff" }, grad); el("stop", { offset: "1", "stop-color": cfg.color || "#3cc8ff" }, grad);
+  el("path", { d: arc(110, START, START + SWEEP), stroke: "#1c2633", "stroke-width": 16, fill: "none", "stroke-linecap": "round" }, svg);
+  if (cfg.red != null) {
+    const r0 = START + SWEEP * (cfg.red - cfg.min) / (cfg.max - cfg.min);
+    el("path", { d: arc(110, r0, START + SWEEP), stroke: "rgba(255,82,82,.55)", "stroke-width": 16, fill: "none" }, svg);
+  }
+  const fill = el("path", { d: arc(110, START, START + 0.01), stroke: `url(#${svg.id}g)`, "stroke-width": 16, fill: "none", "stroke-linecap": "round" }, svg);
+  for (let i = 0; i <= cfg.ticks; i++) {
+    const deg = START + SWEEP * i / cfg.ticks, [x1, y1] = polar(92, deg), [x2, y2] = polar(84, deg), [tx, ty] = polar(70, deg);
+    el("line", { x1, y1, x2, y2, stroke: "#4a5a6e", "stroke-width": 2 }, svg);
+    const t = el("text", { x: tx, y: ty + 4, "text-anchor": "middle", fill: "#8796a8", "font-size": 11 }, svg);
+    t.textContent = Math.round((cfg.min + (cfg.max - cfg.min) * i / cfg.ticks) / (cfg.tickDiv || 1));
+  }
+  const needle = el("line", { x1: 150, y1: 135, x2: 150, y2: 45, stroke: "#ffb020", "stroke-width": 3, "stroke-linecap": "round" }, svg);
+  el("circle", { cx: 150, cy: 135, r: 7, fill: "#ffb020" }, svg);
+  const value = el("text", { x: 150, y: 185, "text-anchor": "middle", fill: "#e8eef5", "font-size": 38, "font-weight": 700 }, svg);
+  const unit = el("text", { x: 150, y: 206, "text-anchor": "middle", fill: "#8796a8", "font-size": 13 }, svg);
+  value.textContent = "--"; unit.textContent = cfg.unit;
+  return { cfg, fill, needle, value, unit };
+}
+
+const gaugeCfg = () => ({
+  gRpm: { min: 0, max: 7000, red: 6000, ticks: 7, tickDiv: 1000, unit: "rpm × 1000", color: "#ffb020", fmt: (v) => Math.round(v) },
+  gSpeed: units === "us"
+    ? { min: 0, max: 120, ticks: 6, unit: "mph", fmt: (v) => Math.round(v) }
+    : { min: 0, max: 200, ticks: 5, unit: "km/h", fmt: (v) => Math.round(v) },
+  gCoolant: units === "us"
+    ? { min: 100, max: 260, red: 230, ticks: 4, unit: "°F", color: "#ff5252", fmt: (v) => Math.round(v) }
+    : { min: 40, max: 125, red: 110, ticks: 5, unit: "°C", color: "#ff5252", fmt: (v) => Math.round(v) },
+});
+let gauges = {};
+function buildGauges() { const c = gaugeCfg(); gauges = {}; for (const id in c) gauges[id] = buildGauge($(id), c[id]); }
+
+function setGauge(g, v) {
+  if (v == null) { g.value.textContent = "--"; return; }
+  const c = g.cfg, f = Math.max(0, Math.min(1, (v - c.min) / (c.max - c.min))), deg = START + SWEEP * f;
+  g.fill.setAttribute("d", arc(110, START, START + Math.max(0.01, SWEEP * f)));
+  g.needle.setAttribute("transform", `rotate(${deg} 150 135)`);
+  g.value.textContent = c.fmt(v);
+  g.value.setAttribute("fill", c.red != null && v >= c.red ? "#ff5252" : "#e8eef5");
+}
+
+// ---- tiles -----------------------------------------------------------------
+function renderTiles() {
+  const box = $("tiles"), pids = state.info.pids || [];
+  box.innerHTML = "";
+  if (!pids.length) { box.innerHTML = '<div class="card empty" style="grid-column:1/-1">Live values appear here once the engine computer answers.</div>'; return; }
+  for (const p of pids) {
+    const t = document.createElement("div");
+    t.className = "tile"; t.id = "t" + p.pid;
+    t.innerHTML = `<div class="name">${p.name}</div><div class="val">--<small></small></div><canvas></canvas>`;
+    box.appendChild(t);
+  }
+}
+
+function spark(canvas, data) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const ctx = canvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  if (data.length < 2) return;
+  let lo = Math.min(...data), hi = Math.max(...data); if (hi - lo < 1e-6) { hi += 1; lo -= 1; }
+  ctx.beginPath();
+  data.forEach((v, i) => { const x = i / (data.length - 1) * w, y = h - 3 - (v - lo) / (hi - lo) * (h - 6); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = "#3cc8ff"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(60,200,255,.25)"); g.addColorStop(1, "rgba(60,200,255,0)");
+  ctx.fillStyle = g; ctx.fill();
+}
+
+function renderValues() {
+  for (const pid in state.values) {
+    const item = state.values[pid], c = convert(pid, item.value, item.unit);
+    if (item.value != null) {
+      const h = (history[pid] = history[pid] || []);
+      if (h.lastT !== item.t) { h.push(item.value); h.lastT = item.t; if (h.length > 240) h.shift(); }
+    }
+    if (PRIMARY[pid] && gauges[PRIMARY[pid]]) setGauge(gauges[PRIMARY[pid]], c.v);
+    const tile = $("t" + pid);
+    if (!tile) continue;
+    tile.classList.toggle("off", item.value == null);
+    const digits = Math.abs(c.v ?? 0) >= 100 ? 0 : 1;
+    tile.querySelector(".val").innerHTML = (c.v == null ? "--" : c.v.toFixed(digits)) + `<small>${c.u}</small>`;
+    spark(tile.querySelector("canvas"), (history[pid] || []).map((v) => convert(pid, v, item.unit).v));
+  }
+}
+
+// ---- status, modules, codes ------------------------------------------------
+function renderStatus() {
+  const s = state, i = s.info || {}, box = $("status");
+  box.innerHTML = "";
+  const pill = (html) => { const p = document.createElement("span"); p.className = "pill"; p.innerHTML = html; box.appendChild(p); };
+  pill(`<span class="dot ${s.connected ? (s.error ? "warn" : "on") : ""}"></span><b>${s.connected ? (i.mode === "sim" ? "Simulator" : i.port) : "Not connected"}</b>`);
+  if (s.connected) {
+    pill(`Protocol <b>${i.protocol}</b>`);
+    pill(`Adapter <b>${i.adapter || "?"}</b>`);
+    if (i.volts != null) pill(`Battery <b style="color:${i.volts < 11.8 ? "var(--red)" : "var(--green)"}">${i.volts.toFixed(1)} V</b>`);
+    if (i.vin) pill(`VIN <b>${i.vin}</b>`);
+  }
+  $("simBanner").classList.toggle("show", s.connected && i.mode === "sim");
+  $("errBanner").classList.toggle("show", !!s.error); $("errBanner").textContent = s.error || "";
+  $("connect").hidden = s.connected; $("disconnect").hidden = !s.connected;
+  if (s.connected) $("mode").value = i.mode === "sim" ? "sim" : "serial";
+  ["mode", "port", "baud", "protocol", "refresh"].forEach((id) => ($(id).disabled = s.connected || (id !== "mode" && $("mode").value === "sim")));
+  const busy = !!(s.job && !s.job.done);
+  $("readCodes").disabled = !s.connected || busy;
+  $("discover").disabled = !s.connected || busy || !i.kline || ![4, 5].includes(i.protocol_id);
+}
+
+function renderJob() {
+  const j = state.job;
+  if (!j) return;
+  $("bar").hidden = j.done; $("barFill").style.width = (100 * j.checked / j.total) + "%";
+  $("jobText").textContent = j.error ? `Search stopped: ${j.error}`
+    : j.done ? `Search finished: ${j.found.length} module(s) answered out of ${j.total} addresses.`
+    : `Checking ${j.current || ""} · ${j.checked} of ${j.total} · ${j.found.length} found. Live values are paused.`;
+}
+
+function renderModules() {
+  const box = $("modules"); box.innerHTML = "";
+  for (const m of state.modules || []) {
+    const row = document.createElement("div"); row.className = "module";
+    row.innerHTML = `<span class="addr">${m.address}</span><span class="meta">${m.identification ? "ID " + idText(m.identification) : "Answered, no ID"}</span><button>Codes</button>`;
+    row.querySelector("button").onclick = () => readCodes(m.address);
+    box.appendChild(row);
+  }
+}
+
+function idText(hex) {
+  const s = (hex.match(/../g) || []).map((b) => String.fromCharCode(parseInt(b, 16))).join("");
+  return /^[\x20-\x7e]+$/.test(s) ? `${s.trim()} (${hex})` : hex;
+}
+
+const SYSTEMS = { P: "Powertrain", C: "Chassis", B: "Body", U: "Network" };
+function codeItem(text, kind) {
+  const id = text.split(" ")[0];
+  return `<li class="code"><span class="id">${id}</span><span class="meta">${kind} · ${SYSTEMS[id[0]] || ""}${id[1] === "0" ? " · generic" : id[1] === "1" ? " · maker-specific" : ""}${text.includes("status") ? " · " + text.slice(id.length + 1) : ""}</span><a href="https://www.google.com/search?q=${encodeURIComponent("Kia Sportage 2007 " + id)}" target="_blank" rel="noopener">Look up ↗</a></li>`;
+}
+
+async function readCodes(module) {
+  const box = $("codes"); box.innerHTML = '<p class="empty">Reading…</p>';
+  try {
+    const r = await api("/api/dtcs" + (module ? "?module=" + module : ""));
+    const all = r.stored.map((c) => codeItem(c, "Stored")).concat(r.pending.map((c) => codeItem(c, "Pending")));
+    box.innerHTML = `<p class="hint">${module ? "Module " + module : "Engine (OBD-II)"}</p>` + (all.length ? `<ul class="codes">${all.join("")}</ul>` : '<p class="empty">No codes stored.</p>');
+  } catch (e) { box.innerHTML = `<p class="empty" style="color:#ff9a9a">${e.message}</p>`; }
+}
+
+// ---- wiring ----------------------------------------------------------------
+async function api(path, body) {
+  const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+async function loadPorts() {
+  try {
+    const ports = await api("/api/ports"), sel = $("port"), keep = sel.value || "COM3";
+    sel.innerHTML = ports.length ? ports.map((p) => `<option value="${p.device}">${p.device} · ${p.description}</option>`).join("") : '<option value="COM3">COM3 (not found)</option>';
+    if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+    else { const ch = ports.find((p) => /CH340/i.test(p.description)); if (ch) sel.value = ch.device; }
+  } catch (e) { /* pyserial missing; keep COM3 */ }
+}
+
+function apply(next, full) {
+  const pidsChanged = JSON.stringify((next.info || {}).pids) !== JSON.stringify((state.info || {}).pids);
+  state = next;
+  if (full && next.history) for (const k in next.history) history[k] = next.history[k].slice();
+  if (pidsChanged) renderTiles();
+  renderStatus(); renderValues(); renderJob(); renderModules();
+}
+
+$("connect").onclick = async () => {
+  const btn = $("connect"); btn.disabled = true; btn.textContent = "Connecting…";
+  $("errBanner").classList.remove("show");
+  try {
+    await api("/api/connect", { mode: $("mode").value, port: $("port").value, baud: $("baud").value, protocol: $("protocol").value });
+  } catch (e) { $("errBanner").textContent = e.message; $("errBanner").classList.add("show"); }
+  btn.disabled = false; btn.textContent = "Connect";
+};
+$("disconnect").onclick = () => api("/api/disconnect", {}).catch(() => {});
+$("refresh").onclick = loadPorts;
+$("readCodes").onclick = () => readCodes();
+$("discover").onclick = () => api("/api/discover", { addresses: $("addrs").value }).catch((e) => { $("jobText").textContent = e.message; });
+$("mode").onchange = () => { const sim = $("mode").value === "sim"; ["port", "baud", "protocol", "refresh"].forEach((id) => ($(id).disabled = sim)); };
+$("units").onchange = () => { units = $("units").value; localStorage.setItem("units", units); buildGauges(); renderValues(); };
+
+buildGauges(); renderTiles(); loadPorts();
+api("/api/state").then((s) => apply(s, true)).catch(() => {});
+function stream() {
+  const es = new EventSource("/api/stream");
+  es.onmessage = (ev) => apply(JSON.parse(ev.data), false);
+  es.onerror = () => { es.close(); setTimeout(stream, 2000); };
+}
+stream();
+</script>
+</body>
+</html>
